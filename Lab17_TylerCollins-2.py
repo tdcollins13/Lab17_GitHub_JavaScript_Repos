@@ -19,6 +19,12 @@ class JavaScriptRepos:
         response (Response):
         response_dict (dict):
         repo_dicts (dict):
+        repo_links (list):
+        repo_stars (list):
+        hover_texts (list):
+        fig_title (str):
+        fig_labels (dict):
+        fig (Figure):
     """
     def __init__(self):
         self.url: str = "https://api.github.com/search/repositories"
@@ -27,18 +33,36 @@ class JavaScriptRepos:
         self.headers = {"Accept": "application/vnd.github.v3+json"}
 
         self.response = requests.get(self.url, headers=self.headers)
-        print(f"Status Code: {self.response.status_code}")
         self.response_dict: dict = self.response.json()
 
-        print(f"Total Repo: {self.response_dict['total_count']}")
-        print(f"Complete Results: {not self.response_dict['incomplete_results']}")
-
         self.repo_dicts: dict = self.response_dict['items']
-        print(f"Repositories Returned: {len(self.repo_dicts)}")
 
+        self.repo_links, self.repo_stars, self.hover_texts = [],[],[]
         for repo_dict in self.repo_dicts:
-            print(f"\nName: {repo_dict['name']}")
-            print(f"\nOwner: {repo_dict['owner']['login']}")
-            print(f"\nStars: {repo_dict['stargazers_count']}")
-            print(f"\nRepository: {repo_dict['html_url']}")
-            print(f"Description: {repo_dict['description']}")
+            repo_name = repo_dict['name']
+            repo_url = repo_dict['html_url']
+            repo_link = f"<a href='{repo_url}'>{repo_name}</a>"
+            self.repo_links.append(repo_link)
+            self.repo_stars.append(repo_dict['stargazers_count'])
+            owner = repo_dict['owner']['login']
+            description = repo_dict['description']
+            hover_text = f"{owner}<br>{description}"
+            self.hover_texts.append(hover_text)
+
+        # Graph Repository data
+        self.fig_title: str = "Most Starred JavaScript Repos on GitHub"
+        self.fig_labels: dict = {'x':'Repository', 'y':'Stars'}
+        self.fig = px.bar(x=self.repo_links, y=self.repo_stars, 
+            hover_name=self.hover_texts, title=self.fig_title, 
+            labels=self.fig_labels, color=self.repo_stars, 
+            color_continuous_scale='tealgrn')
+        self.fig.update_layout(overwrite=True, plot_bgcolor='gray',
+            paper_bgcolor='lightgreen', title_font_size=30)
+        self.fig.update_xaxes(overwrite=True, title_font_size=20)
+        self.fig.update_yaxes(overwrite=True, title_font_size=20)
+        self.fig.show()
+
+
+
+if __name__ == "__main__":
+    javascript_repos = JavaScriptRepos()
